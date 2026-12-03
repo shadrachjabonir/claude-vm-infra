@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Create a new VM from the claude-vm image family, e.g. claude-vm2.
+# Create a new VM from the claude-vm instance template, e.g. claude-vm2.
 #
 #   PROJECT=shadrach-playground ./scripts/create-vm.sh claude-vm2
 #
-# Optional env: ZONE (default us-central1-a), VM_USER (default shadrachjabonir),
+# Optional env: ZONE (default us-central1-a), TEMPLATE (default claude-vm-template),
 #               YES=1 to skip the cost prompt (for automation only).
 #
 # FREE TIER WARNING: the free tier covers ONE e2-micro, 30 GB of standard disk and
@@ -19,12 +19,10 @@ if [[ ! "$NAME" =~ ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$ ]]; then
   exit 1
 fi
 ZONE="${ZONE:-us-central1-a}"
-VM_USER="${VM_USER:-shadrachjabonir}"
-FAMILY="${FAMILY:-claude-vm}"
-HERE="$(cd "$(dirname "$0")" && pwd)"
+TEMPLATE="${TEMPLATE:-claude-vm-template}"
 
-echo "Checking image family $FAMILY in $PROJECT ..."
-gcloud compute images describe-from-family "$FAMILY" --project "$PROJECT" --format='value(name)' >/dev/null
+echo "Checking instance template $TEMPLATE in $PROJECT ..."
+gcloud compute instance-templates describe "$TEMPLATE" --project "$PROJECT" --format='value(name)' >/dev/null
 
 if gcloud compute instances describe "$NAME" --zone "$ZONE" --project "$PROJECT" >/dev/null 2>&1; then
   echo "A VM named $NAME already exists in $ZONE. Pick another name." >&2
@@ -43,20 +41,13 @@ if [ "${YES:-0}" != "1" ]; then
   [ "$answer" = "yes" ] || { echo "Cancelled."; exit 1; }
 fi
 
-echo "Creating $NAME from family $FAMILY ..."
+echo "Creating $NAME from template $TEMPLATE ..."
+# rc-name is overridden per VM so claude remote-control registers under this VM's name.
 gcloud compute instances create "$NAME" \
   --project "$PROJECT" \
   --zone "$ZONE" \
-  --machine-type e2-micro \
-  --image-family "$FAMILY" \
-  --image-project "$PROJECT" \
-  --boot-disk-type pd-standard \
-  --boot-disk-size 30GB \
-  --tags claude-vm \
-  --maintenance-policy MIGRATE \
-  --provisioning-model STANDARD \
-  --metadata "vm-user=$VM_USER,rc-name=$NAME" \
-  --metadata-from-file "startup-script=$HERE/provision.sh"
+  --source-instance-template "$TEMPLATE" \
+  --metadata "rc-name=$NAME"
 
 echo "Done. $NAME boots, runs provisioning, and starts claude remote-control as \"$NAME\"."
 echo "Check the log with: gcloud compute ssh $NAME --zone $ZONE --project $PROJECT --command 'sudo tail /var/log/claude-vm-provision.log'"
