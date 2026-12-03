@@ -2,6 +2,7 @@
 # Turn the provisioned claude-vm into a reusable custom image in the claude-vm family.
 #   PROJECT=shadrach-playground ./scripts/build-image.sh
 # Optional: ZONE (default us-central1-a), VM (default claude-vm), KEEP_LOGIN=1.
+# KEEP_LOGIN=1 keeps the Claude and gcloud sign-in in the image. The image then holds credentials: keep it private.
 set -euo pipefail
 
 : "${PROJECT:?set PROJECT, e.g. PROJECT=shadrach-playground}"

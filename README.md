@@ -49,14 +49,16 @@ Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control`
    `claude-vm` should then appear at claude.ai/code.
 6. Build the reusable image from the provisioned VM:
    ```bash
-   PROJECT=shadrach-playground ./scripts/build-image.sh
+   KEEP_LOGIN=1 PROJECT=shadrach-playground ./scripts/build-image.sh
    ```
-   This stops the VM briefly (the phone session drops for a few minutes), removes the Claude and gcloud login by default, creates image `claude-vm-<timestamp>` in family `claude-vm`, and starts the VM again. Use `KEEP_LOGIN=1` to keep the login in the image.
+   This stops the VM briefly (the phone session drops for a few minutes), creates image `claude-vm-<timestamp>` in family `claude-vm`, and starts the VM again.
+
+   `KEEP_LOGIN=1` keeps the Claude sign-in (`~/.claude/.credentials.json`) and the gcloud login inside the image, so a VM built from it is already signed in. **That makes the image sensitive: anyone who can read it can use your accounts. Keep the image project private and do not share it.** Without `KEEP_LOGIN=1` the credentials are removed and each new VM needs step 5 once.
 7. Reuse the image for a new VM:
    ```bash
    cd terraform && terraform apply -var use_custom_image=true
    ```
-   Then do step 5 once on the new VM.
+   With `KEEP_LOGIN=1` the new VM is already signed in; otherwise do step 5 once on the new VM.
 
 ## Notes
 - Pin `claude_code_version` in `terraform.tfvars` once you have a version you want to keep. The default `latest` is fine for a first run.
