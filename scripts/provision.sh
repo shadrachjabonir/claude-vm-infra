@@ -130,6 +130,10 @@ EOF
 
 systemctl daemon-reload
 systemctl restart systemd-journald
-systemctl enable --now claude-rc.service claude-rc-watchdog.timer
+# Restart, not just enable --now: an already-running claude-rc may have started before the
+# sign-in was restored above, so it must restart to pick the sign-in up.
+systemctl enable claude-rc.service claude-rc-watchdog.timer
+systemctl restart claude-rc.service
+systemctl start claude-rc-watchdog.timer
 
 echo "== provision done $(date -u +%FT%TZ)"
