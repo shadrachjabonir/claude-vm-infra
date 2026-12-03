@@ -1,12 +1,12 @@
 # claude-vm infrastructure
 
-Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control` (reachable from claude.ai/code on a phone), plus a way to turn a provisioned VM into a reusable image.
+Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control` (reachable from claude.ai/code on a phone), plus a way to turn a provisioned VM into a reusable instance template.
 
 ## Free-tier limits this respects
 - One `e2-micro` per month, only in us-west1, us-central1 or us-east1 (enforced by a variable check).
 - Boot disk 30 GB `pd-standard`.
 - Ephemeral external IP (free while attached; do not reserve one).
-- Image storage is NOT in the free tier. It is a small monthly charge; delete old images you do not need.
+- Machine image storage is NOT in the free tier. It is a small monthly charge; delete old machine images you do not need.
 
 ## What the VM ends up with
 - Claude Code installed (`@anthropic-ai/claude-code`).
@@ -51,23 +51,24 @@ Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control`
    ```bash
    KEEP_LOGIN=1 PROJECT=shadrach-playground ./scripts/build-image.sh
    ```
-   This stops the VM briefly (the phone session drops for a few minutes), creates image `claude-vm-<timestamp>` in family `claude-vm`, and starts the VM again.
+   This stops the VM briefly (the phone session drops for a few minutes), creates a machine image `claude-vm-<timestamp>` (the disk contents), then instance template `claude-vm-template` that points at it, and starts the VM again. No Compute Engine images registry is used.
 
-   `KEEP_LOGIN=1` keeps the Claude sign-in (`~/.claude/.credentials.json`) and the gcloud login inside the image, so a VM built from it is already signed in. **That makes the image sensitive: anyone who can read it can use your accounts. Keep the image project private and do not share it.** Without `KEEP_LOGIN=1` the credentials are removed and each new VM needs step 5 once.
-7. Reuse the image for a new VM:
+   `KEEP_LOGIN=1` keeps the Claude sign-in (`~/.claude/.credentials.json`) and the gcloud login inside the machine image, so a VM built from it is already signed in. **That makes the image sensitive: anyone who can read it can use your accounts. Keep the image project private and do not share it.** Without `KEEP_LOGIN=1` the credentials are removed and each new VM needs step 5 once.
+7. Create new VMs from the template (see below).
    ```bash
-   cd terraform && terraform apply -var use_custom_image=true
+   ```
+   (The `use_custom_image` option in Terraform still points at the old image family. Use `create-vm.sh` instead.)
    ```
    With `KEEP_LOGIN=1` the new VM is already signed in; otherwise do step 5 once on the new VM.
 
-## Create another VM from the image (claude-vm2, ...)
+## Create another VM from the template (claude-vm2, ...)
 
 ```bash
 git clone https://github.com/shadrachjabonir/claude-vm-infra && cd claude-vm-infra
 PROJECT=shadrach-playground ./scripts/create-vm.sh claude-vm2
 ```
 
-The script checks the `claude-vm` image family, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the image, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the image when it was built with `KEEP_LOGIN=1`.
+The script checks the `claude-vm-template` instance template, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the template, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the template when it was built with `KEEP_LOGIN=1`.
 
 **Free tier:** only one e2-micro (and 30 GB of standard disk) is free per month for the whole project. A second VM is billed at normal rates while it runs. Stop or delete `claude-vm` if you want to stay free. Set `YES=1` to skip the prompt in automation.
 
