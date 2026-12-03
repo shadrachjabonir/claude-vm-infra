@@ -60,6 +60,17 @@ Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control`
    ```
    With `KEEP_LOGIN=1` the new VM is already signed in; otherwise do step 5 once on the new VM.
 
+## Create another VM from the image (claude-vm2, ...)
+
+```bash
+git clone https://github.com/shadrachjabonir/claude-vm-infra && cd claude-vm-infra
+PROJECT=shadrach-playground ./scripts/create-vm.sh claude-vm2
+```
+
+The script checks the `claude-vm` image family, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the image, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the image when it was built with `KEEP_LOGIN=1`.
+
+**Free tier:** only one e2-micro (and 30 GB of standard disk) is free per month for the whole project. A second VM is billed at normal rates while it runs. Stop or delete `claude-vm` if you want to stay free. Set `YES=1` to skip the prompt in automation.
+
 ## Notes
 - Pin `claude_code_version` in `terraform.tfvars` once you have a version you want to keep. The default `latest` is fine for a first run.
 - Changing `metadata_startup_script` (`scripts/provision.sh`) re-runs on the next boot, not immediately.

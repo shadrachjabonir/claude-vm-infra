@@ -14,6 +14,7 @@ md() { curl -fsS -H 'Metadata-Flavor: Google' \
 VM_USER="$(md vm-user shadrachjabonir)"
 CLAUDE_CODE_VERSION="$(md claude-code-version latest)"
 CLAUDE_MODEL="$(md claude-model claude-haiku-5-5)"
+RC_NAME="$(md rc-name "$(hostname)")"
 HOME_DIR="$(getent passwd "$VM_USER" | cut -d: -f6)"
 WORK_DIR="$HOME_DIR/work"
 
@@ -50,7 +51,7 @@ set -u
 SESSION=claude-rc
 cd "$HOME/work"
 tmux kill-session -t "$SESSION" 2>/dev/null || true
-tmux new-session -d -s "$SESSION" -c "$HOME/work" "exec claude remote-control --name claude-vm"
+tmux new-session -d -s "$SESSION" -c "$HOME/work" "exec claude remote-control --name ${RC_NAME:-claude-vm}"
 while tmux has-session -t "$SESSION" 2>/dev/null; do sleep 15; done
 echo "claude-rc: tmux session ended, exiting for systemd restart" >&2
 exit 1
@@ -60,7 +61,7 @@ chmod 755 /usr/local/bin/claude-rc-run
 # 5. systemd service: always on, starts at boot, restarts forever.
 cat > /etc/systemd/system/claude-rc.service <<EOF
 [Unit]
-Description=Claude Remote Control (claude-vm)
+Description=Claude Remote Control ($RC_NAME)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -69,6 +70,7 @@ StartLimitIntervalSec=0
 Type=simple
 User=$VM_USER
 Environment=HOME=$HOME_DIR
+Environment=RC_NAME=$RC_NAME
 Environment=ANTHROPIC_MODEL=$CLAUDE_MODEL
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=/usr/local/bin/claude-rc-run
