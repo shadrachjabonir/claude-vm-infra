@@ -21,13 +21,21 @@ WORK_DIR="$HOME_DIR/work"
 export DEBIAN_FRONTEND=noninteractive
 
 # 1. Base packages (Node for Claude Code, tmux to host the remote-control session, jq for JSON edits).
-if ! command -v npm >/dev/null || ! command -v tmux >/dev/null || ! command -v jq >/dev/null; then
+# Node 22: Debian 12 ships Node 18, which the current Claude Code package does not support.
+NODE_MAJOR_WANTED=22
+node_major() { node -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/' || echo 0; }
+if [ "$(node_major)" != "$NODE_MAJOR_WANTED" ]; then
   apt-get update -y
-  apt-get install -y --no-install-recommends nodejs npm tmux jq ca-certificates curl git
+  apt-get install -y --no-install-recommends ca-certificates curl gnupg tmux jq git
+  curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR_WANTED}.x" | bash -
+  apt-get install -y --no-install-recommends nodejs
+fi
+if ! command -v tmux >/dev/null || ! command -v jq >/dev/null; then
+  apt-get install -y --no-install-recommends tmux jq
 fi
 
 # 2. Claude Code. Pin claude-code-version in terraform.tfvars for reproducible images.
-if [ ! -x /usr/bin/claude ] && ! command -v claude >/dev/null; then
+if ! command -v claude >/dev/null; then
   npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 fi
 
@@ -147,6 +155,10 @@ EOF
 
 systemctl daemon-reload
 systemctl restart systemd-journald
-systemctl enable --now claude-rc.service claude-rc-watchdog.timer
+# Restart, not just enable --now: an already-running claude-rc may have started before the
+# sign-in was restored above, so it must restart to pick the sign-in up.
+systemctl enable claude-rc.service claude-rc-watchdog.timer
+systemctl restart claude-rc.service
+systemctl start claude-rc-watchdog.timer
 
 echo "== provision done $(date -u +%FT%TZ)"
