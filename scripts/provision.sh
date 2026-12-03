@@ -31,6 +31,31 @@ if [ ! -x /usr/bin/claude ] && ! command -v claude >/dev/null; then
   npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 fi
 
+# 2b. Claude sign-in from Google Secret Manager (no login file in git).
+#     Needs the VM's service account to have secretmanager.secretAccessor on the secret.
+#     If the secret is missing, provisioning continues and `claude` asks for /login once.
+SECRET_NAME="$(md claude-secret-name claude-vm-credentials)"
+SECRET_PROJECT="$(md project-id "")"
+if [ -n "$SECRET_PROJECT" ]; then
+  CREDS="$HOME_DIR/.claude/.credentials.json"
+  TOKEN="$(curl -fsS -H 'Metadata-Flavor: Google' \
+    http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token \
+    | jq -r .access_token)" || TOKEN=""
+  if [ -n "$TOKEN" ]; then
+    install -d -o "$VM_USER" -g "$VM_USER" "$HOME_DIR/.claude"
+    tmp_creds="$(mktemp)"
+    if curl -fsS -H "Authorization: Bearer $TOKEN" \
+      "https://secretmanager.googleapis.com/v1/projects/$SECRET_PROJECT/secrets/$SECRET_NAME/versions/latest:access" \
+      | jq -r '.payload.data' | base64 -d > "$tmp_creds" 2>/dev/null && [ -s "$tmp_creds" ]; then
+      install -o "$VM_USER" -g "$VM_USER" -m 600 "$tmp_creds" "$CREDS"
+      echo "claude sign-in restored from Secret Manager ($SECRET_NAME)"
+    else
+      echo "no claude sign-in secret found ($SECRET_NAME); run claude once to /login"
+    fi
+    rm -f "$tmp_creds"
+  fi
+fi
+
 # 3. Default model = Haiku 5.5, both for Claude Code settings and for the shell environment.
 install -d -o "$VM_USER" -g "$VM_USER" "$HOME_DIR/.claude" "$WORK_DIR"
 SETTINGS="$HOME_DIR/.claude/settings.json"

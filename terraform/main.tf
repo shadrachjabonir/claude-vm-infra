@@ -51,10 +51,16 @@ resource "google_compute_instance" "claude_vm" {
     claude-code-version  = var.claude_code_version
     claude-model         = var.claude_model
     enable-oslogin       = "TRUE"
+    project-id           = var.project_id
   }
 
   # Runs on every boot; provision.sh is idempotent.
   metadata_startup_script = file("${path.module}/../scripts/provision.sh")
+
+  service_account {
+    email  = "claude-vm-sa@${var.project_id}.iam.gserviceaccount.com"
+    scopes = ["cloud-platform"]
+  }
 
   allow_stopping_for_update = true
 }
