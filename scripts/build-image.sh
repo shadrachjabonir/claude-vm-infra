@@ -49,7 +49,9 @@ gcloud compute instance-templates create "$TEMPLATE" \
   --tags claude-vm \
   --maintenance-policy MIGRATE \
   --provisioning-model STANDARD \
-  --metadata "vm-user=shadrachjabonir,claude-model=claude-haiku-5-5" \
+  --service-account "${SA_NAME:-claude-vm-sa}@$PROJECT.iam.gserviceaccount.com" \
+  --scopes cloud-platform \
+  --metadata "vm-user=shadrachjabonir,claude-model=claude-haiku-5-5,project-id=$PROJECT" \
   --metadata-from-file "startup-script=$HERE/provision.sh"
 
 echo "5/5 starting $VM again"
