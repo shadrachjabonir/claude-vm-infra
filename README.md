@@ -67,7 +67,7 @@ git clone https://github.com/shadrachjabonir/claude-vm-infra && cd claude-vm-inf
 PROJECT=shadrach-playground ./scripts/create-vm.sh claude-vm2
 ```
 
-The script checks the `claude-vm` image family, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the image, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the image when it was built with `KEEP_LOGN=1`.
+The script checks the `claude-vm` image family, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the image, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the image when it was built with `KEEP_LOGIN=1`.
 
 **Free tier:** only one e2-micro (and 30 GB of standard disk) is free per month for the whole project. A second VM is billed at normal rates while it runs. Stop or delete `claude-vm` if you want to stay free. Set `YES=1` to skip the prompt in automation.
 
