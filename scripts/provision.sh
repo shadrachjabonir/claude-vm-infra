@@ -76,6 +76,15 @@ cat > /etc/profile.d/claude-vm.sh <<EOF
 export ANTHROPIC_MODEL="$CLAUDE_MODEL"
 EOF
 
+# 3b. Pre-trust the work folder so `claude remote-control` does not stop at the folder-trust prompt
+#     (it waits for y/N forever otherwise, and the session never registers).
+CLAUDE_JSON="$HOME_DIR/.claude.json"
+[ -f "$CLAUDE_JSON" ] || echo '{}' > "$CLAUDE_JSON"
+tmp="$(mktemp)"
+jq --arg d "$WORK_DIR" '.projects[$d].hasTrustDialogAccepted = true | .hasCompletedOnboarding = true' "$CLAUDE_JSON" > "$tmp"
+install -o "$VM_USER" -g "$VM_USER" -m 600 "$tmp" "$CLAUDE_JSON"
+rm -f "$tmp"
+
 # 4. Wrapper: keep `claude remote-control` alive inside a detached tmux session.
 #    The wrapper exits (so systemd restarts it) as soon as that session ends.
 cat > /usr/local/bin/claude-rc-run <<'EOF'
