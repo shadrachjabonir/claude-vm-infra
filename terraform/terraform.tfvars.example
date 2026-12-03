@@ -1,0 +1,8 @@
+project_id          = "shadrach-playground"
+region              = "us-central1"
+zone                = "us-central1-a"
+instance_name       = "claude-vm"
+vm_user             = "shadrachjabonir"
+claude_code_version = "latest" # pin an exact version once you know the one that works
+claude_model        = "claude-haiku-5-5"
+use_custom_image    = false    # set true after building the image

@@ -1,3 +1,65 @@
-# claude-vm-infra
+# claude-vm infrastructure
 
-Infrastructure for the claude-vm GCP free-tier VM and its reusable image.
+Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control` (reachable from claude.ai/code on a phone), plus a way to turn a provisioned VM into a reusable image.
+
+## Free-tier limits this respects
+- One `e2-micro` per month, only in us-west1, us-central1 or us-east1 (enforced by a variable check).
+- Boot disk 30 GB `pd-standard`.
+- Ephemeral external IP (free while attached; do not reserve one).
+- Image storage is NOT in the free tier. It is a small monthly charge; delete old images you do not need.
+
+## What the VM ends up with
+- Claude Code installed (`@anthropic-ai/claude-code`).
+- Default model `claude-haiku-5-5` in `~/.claude/settings.json` and `ANTHROPIC_MODEL`.
+- systemd service `claude-rc.service`: runs `claude remote-control --name claude-vm` in a tmux session, starts at boot, restarts forever.
+- `claude-rc-watchdog.timer`: every 5 minutes restarts `claude-rc` if it is not active.
+- journald capped at 200 MB.
+
+## Steps
+
+1. Prerequisites: Terraform >= 1.5 and `gcloud` signed in with access to the project.
+   ```bash
+   gcloud auth application-default login
+   ```
+2. Configure:
+   ```bash
+   cd terraform
+   cp terraform.tfvars.example terraform.tfvars   # edit if needed
+   ```
+3. If the VM already exists (created earlier by hand), import it instead of creating a duplicate:
+   ```bash
+   terraform init
+   terraform import google_compute_instance.claude_vm projects/shadrach-playground/zones/us-central1-a/instances/claude-vm
+   ```
+4. Create or update the VM:
+   ```bash
+   terraform plan
+   terraform apply
+   ```
+   The startup script (`scripts/provision.sh`) runs on boot and installs everything. Check progress with:
+   ```bash
+   gcloud compute ssh claude-vm --zone us-central1-a --command 'sudo tail -f /var/log/claude-vm-provision.log'
+   ```
+5. One-time sign-in (cannot be automated, no secrets in this repo). SSH in and log in once as the VM user:
+   ```bash
+   gcloud compute ssh claude-vm --zone us-central1-a
+   claude            # follow the login prompt, then exit
+   sudo systemctl restart claude-rc
+   ```
+   `claude-vm` should then appear at claude.ai/code.
+6. Build the reusable image from the provisioned VM:
+   ```bash
+   KEEP_LOGIN=1 PROJECT=shadrach-playground ./scripts/build-image.sh
+   ```
+   This stops the VM briefly (the phone session drops for a few minutes), creates image `claude-vm-<timestamp>` in family `claude-vm`, and starts the VM again.
+
+   `KEEP_LOGIN=1` keeps the Claude sign-in (`~/.claude/.credentials.json`) and the gcloud login inside the image, so a VM built from it is already signed in. **That makes the image sensitive: anyone who can read it can use your accounts. Keep the image project private and do not share it.** Without `KEEP_LOGIN=1` the credentials are removed and each new VM needs step 5 once.
+7. Reuse the image for a new VM:
+   ```bash
+   cd terraform && terraform apply -var use_custom_image=true
+   ```
+   With `KEEP_LOGIN=1` the new VM is already signed in; otherwise do step 5 once on the new VM.
+
+## Notes
+- Pin `claude_code_version` in `terraform.tfvars` once you have a version you want to keep. The default `latest` is fine for a first run.
+- Changing `metadata_startup_script` (`scripts/provision.sh`) re-runs on the next boot, not immediately.
