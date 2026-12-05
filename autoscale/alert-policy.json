@@ -1,0 +1,31 @@
+{
+  "displayName": "claude-autoscale: CPU >= 90%",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "CPU utilization >= 90% for 5 minutes (labelled VMs)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"compute.googleapis.com/instance/cpu/utilization\" AND resource.type=\"gce_instance\" AND metadata.user_labels.\"claude-autoscale\"=\"true\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.9,
+        "duration": "300s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_MEAN"
+          }
+        ]
+      }
+    }
+  ],
+  "notificationChannels": ["__CHANNEL__"],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    }
+  },
+  "documentation": {
+    "content": "CPU on a VM labelled claude-autoscale=true stayed at or above 90% for 5 minutes. The launch-clone function creates claude-vm-clone from claude-vm-template, if it does not exist yet.",
+    "mimeType": "text/markdown"
+  }
+}
