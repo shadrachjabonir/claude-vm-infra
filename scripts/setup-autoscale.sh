@@ -51,13 +51,13 @@ MON_AGENT="service-$PROJECT_NUMBER@gcp-sa-monitoring-notification.iam.gserviceac
 gcloud pubsub topics add-iam-policy-binding "$TOPIC" --project "$PROJECT" \
   --member "serviceAccount:$MON_AGENT" --role roles/pubsub.publisher >/dev/null
 
-CHANNEL="$(gcloud monitoring channels list --project "$PROJECT" \
+CHANNEL="$(gcloud beta monitoring channels list --project "$PROJECT" \
   --filter="displayName=\"$TOPIC\"" --format='value(name)' | head -n1)"
 if [ -z "$CHANNEL" ]; then
   cat > "$WORK/channel.json" <<EOF
 {"type": "pubsub", "displayName": "$TOPIC", "labels": {"topic": "projects/$PROJECT/topics/$TOPIC"}}
 EOF
-  CHANNEL="$(gcloud monitoring channels create --project "$PROJECT" \
+  CHANNEL="$(gcloud beta monitoring channels create --project "$PROJECT" \
     --channel-content-from-file="$WORK/channel.json" --format='value(name)')"
 fi
 echo "notification channel: $CHANNEL"
