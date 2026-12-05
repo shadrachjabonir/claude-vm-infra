@@ -155,6 +155,11 @@ Unit=claude-rc-watchdog.service
 WantedBy=timers.target
 EOF
 
+# 6b. SSH host keys. A template or image cleaned of host keys boots with sshd refusing to start
+#     ("no hostkeys available"). Generate any that are missing, then restart sshd. Idempotent.
+ssh-keygen -A >/dev/null 2>&1 || true
+systemctl restart ssh >/dev/null 2>&1 || systemctl restart sshd >/dev/null 2>&1 || true
+
 # 7. Keep logs from filling the small disk.
 install -d /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/claude-vm.conf <<'EOF'
