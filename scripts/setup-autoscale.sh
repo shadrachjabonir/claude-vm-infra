@@ -32,7 +32,7 @@ SRC="$HERE/../autoscale"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-gcloud services enable monitoring pubsub cloudfunctions cloudbuild run eventarc artifactregistry compute iam --project "$PROJECT"
+gcloud services enable monitoring.googleapis.com pubsub.googleapis.com cloudfunctions.googleapis.com cloudbuild.googleapis.com run.googleapis.com eventarc.googleapis.com artifactregistry.googleapis.com compute.googleapis.com iam.googleapis.com --project "$PROJECT"
 
 gcloud iam service-accounts describe "$SA" --project "$PROJECT" >/dev/null 2>&1 ||
   gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT" --display-name "claude clone launcher"
