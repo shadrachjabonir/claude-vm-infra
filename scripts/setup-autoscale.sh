@@ -7,10 +7,10 @@
 #   - service account claude-autoscale-sa: may create VMs, and may act as claude-vm-sa
 #   - Pub/Sub topic claude-vm-cpu-hot
 #   - Cloud Monitoring alert: CPU >= 90% for 5 minutes on VMs labelled claude-autoscale=true
-#   - Cloud Function launch-clone (gen2): creates VM claude-vm-clone from claude-vm-template
+#   - Cloud Function launch-clone (gen2): creates VM claude-vm-test2 from claude-vm-template
 #
 # Safety:
-#   - At most one clone: the function does nothing if claude-vm-clone already exists.
+#   - At most one clone: the function does nothing if claude-vm-test2 already exists.
 #   - The clone does not carry the claude-autoscale label, so it cannot launch another clone.
 #   - The clone is a second e2-micro and bills at normal rates while it runs.
 #
@@ -75,7 +75,7 @@ fi
 gcloud functions deploy "$FN" --gen2 --project "$PROJECT" --region "$REGION" \
   --runtime python312 --source "$SRC" --entry-point launch_clone \
   --trigger-topic "$TOPIC" --service-account "$SA" \
-  --set-env-vars "PROJECT_ID=$PROJECT,ZONE=$ZONE,TEMPLATE=claude-vm-template,CLONE_NAME=claude-vm-clone" \
+  --set-env-vars "PROJECT_ID=$PROJECT,ZONE=$ZONE,TEMPLATE=claude-vm-template,CLONE_NAME=claude-vm-test2" \
   --memory 256Mi --max-instances 1
 
 if [ "${ENABLE_PRIME_LABEL:-0}" = "1" ]; then

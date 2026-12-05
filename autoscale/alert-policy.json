@@ -20,7 +20,7 @@
   ],
   "notificationChannels": ["__CHANNEL__"],
   "documentation": {
-    "content": "CPU on a VM labelled claude-autoscale=true stayed at or above 90% for 5 minutes. The launch-clone function creates claude-vm-clone from claude-vm-template, if it does not exist yet.",
+    "content": "CPU on a VM labelled claude-autoscale=true stayed at or above 90% for 5 minutes. The launch-clone function creates claude-vm-test2 from claude-vm-template, if it does not exist yet.",
     "mimeType": "text/markdown"
   }
 }

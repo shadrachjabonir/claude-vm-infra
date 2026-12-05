@@ -16,7 +16,7 @@ from google.auth.transport.requests import AuthorizedSession
 PROJECT = os.environ["PROJECT_ID"]
 ZONE = os.environ.get("ZONE", "us-central1-a")
 TEMPLATE = os.environ.get("TEMPLATE", "claude-vm-template")
-CLONE = os.environ.get("CLONE_NAME", "claude-vm-clone")
+CLONE = os.environ.get("CLONE_NAME", "claude-vm-test2")
 BASE = f"https://compute.googleapis.com/compute/v1/projects/{PROJECT}/zones/{ZONE}"
 SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
