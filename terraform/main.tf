@@ -36,7 +36,7 @@ resource "google_compute_instance" "claude_vm" {
 
   network_interface {
     network = "default"
-    access_config {} # ephemeral external IP, free while attached
+    # No external IP: egress goes through Cloud NAT claude-vm-nat (see README).
   }
 
   scheduling {

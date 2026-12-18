@@ -5,7 +5,7 @@ Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control`
 ## Free-tier limits this respects
 - One `e2-micro` per month, only in us-west1, us-central1 or us-east1 (enforced by a variable check).
 - Boot disk 30 GB `pd-standard`.
-- Ephemeral external IP (free while attached; do not reserve one).
+- No external IP (owner, Dec 18): the VM is reached only over Tailscale and IAP SSH, and goes out through Cloud NAT `claude-vm-nat` on the `default` network. NAT is billed (about $0.0014/hr per VM, $0.005/hr for the NAT IP, $0.045/GiB), roughly $4-5 a month for claude-vm.
 - Machine image storage is NOT in the free tier. It is a small monthly charge; delete old machine images you do not need.
 
 ## What the VM ends up with
@@ -38,11 +38,11 @@ Terraform for the free-tier GCP VM `claude-vm` that runs `claude remote-control`
    ```
    The startup script (`scripts/provision.sh`) runs on boot and installs everything. Check progress with:
    ```bash
-   gcloud compute ssh claude-vm --zone us-central1-a --command 'sudo tail -f /var/log/claude-vm-provision.log'
+   gcloud compute ssh claude-vm --zone us-central1-a --tunnel-through-iap --command 'sudo tail -f /var/log/claude-vm-provision.log'
    ```
 5. One-time sign-in (cannot be automated, no secrets in this repo). SSH in and log in once as the VM user:
    ```bash
-   gcloud compute ssh claude-vm --zone us-central1-a
+   gcloud compute ssh claude-vm --zone us-central1-a --tunnel-through-iap
    claude            # follow the login prompt, then exit
    sudo systemctl restart claude-rc
    ```
@@ -71,6 +71,15 @@ PROJECT=shadrach-playground ./scripts/create-vm.sh claude-vm2
 The script checks the `claude-vm-template` instance template, warns about the free tier, asks you to type `yes`, then creates the VM. The new VM boots from the template, runs `provision.sh`, and starts `claude remote-control` under the name you passed. The Claude sign-in comes from the template when it was built with `KEEP_LOGIN=1`.
 
 **Free tier:** only one e2-micro (and 30 GB of standard disk) is free per month for the whole project. A second VM is billed at normal rates while it runs. Stop or delete `claude-vm` if you want to stay free. Set `YES=1` to skip the prompt in automation.
+
+## Network: no public IP
+claude-vm, its template and its clones have no external IP. One-time setup of the NAT they use (already done in shadrach-playground):
+```bash
+gcloud compute routers create claude-vm-router --network default --region us-central1
+gcloud compute routers nats create claude-vm-nat --router claude-vm-router --region us-central1 \
+  --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges --enable-logging --log-filter=ERRORS_ONLY
+```
+SSH with `--tunnel-through-iap`, or over Tailscale.
 
 ## Notes
 - Pin `claude_code_version` in `terraform.tfvars` once you have a version you want to keep. The default `latest` is fine for a first run.
