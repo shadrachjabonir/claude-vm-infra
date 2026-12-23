@@ -47,9 +47,10 @@ gcloud compute instances create "$NAME" \
   --project "$PROJECT" \
   --zone "$ZONE" \
   --source-instance-template "$TEMPLATE" \
+  --no-address \
   --service-account "${SA_NAME:-claude-vm-sa}@$PROJECT.iam.gserviceaccount.com" \
   --scopes cloud-platform \
   --metadata "rc-name=$NAME,project-id=$PROJECT"
 
 echo "Done. $NAME boots, runs provisioning, and starts claude remote-control as \"$NAME\"."
-echo "Check the log with: gcloud compute ssh $NAME --zone $ZONE --project $PROJECT --command 'sudo tail /var/log/claude-vm-provision.log'"
+echo "Check the log with: gcloud compute ssh $NAME --zone $ZONE --tunnel-through-iap --project $PROJECT --command 'sudo tail /var/log/claude-vm-provision.log'"

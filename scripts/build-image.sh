@@ -23,7 +23,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 echo "1/5 cleaning machine-specific state on $VM"
 gcloud compute scp --zone "$ZONE" --project "$PROJECT" "$HERE/image-clean.sh" "$VM:/tmp/image-clean.sh"
-gcloud compute ssh "$VM" --zone "$ZONE" --project "$PROJECT" --command \
+gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --project "$PROJECT" --command \
   "sudo KEEP_LOGIN=${KEEP_LOGIN:-0} bash /tmp/image-clean.sh && sudo shutdown -h now" || true
 
 echo "2/5 waiting for $VM to stop"
@@ -47,6 +47,7 @@ gcloud compute instance-templates create "$TEMPLATE" \
   --boot-disk-type pd-standard \
   --boot-disk-size 30GB \
   --tags claude-vm \
+  --no-address \
   --maintenance-policy MIGRATE \
   --provisioning-model STANDARD \
   --service-account "${SA_NAME:-claude-vm-sa}@$PROJECT.iam.gserviceaccount.com" \
